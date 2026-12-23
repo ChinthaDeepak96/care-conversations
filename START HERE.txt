@@ -1,0 +1,28 @@
+CARE CONVERSATIONS  |  Chintha Deepak
+Gemini Education internship assignment
+
+1. Extract the entire ZIP to a writable local folder.
+2. Open the launcher for your computer with a double-click.
+   Windows 10/11 x64    Start Windows.cmd
+   macOS 14 or later    Start Mac.command
+3. Keep the setup window open. The browser opens when the app is ready.
+   Click the microphone and allow access, or type a message.
+   Pause for 2.5 seconds to send. The mic reopens after Margaret replies.
+   Choose Pause mic to stop listening. End session shows your feedback.
+
+First launch downloads several GB. Allow 15 GB of free space and a stable
+internet connection. Setup prepares Python, voice libraries, Ollama, Llama
+3.2, Whisper and Kokoro automatically. If Ollama is already running, the
+launcher uses it and downloads Llama 3.2 there if missing. Keep the extracted
+folder for future launches. Use the same launcher again to restart.
+
+Use invented details only. AI replies can be inaccurate. This is a practice
+simulation. No real care is provided. Close the terminal with Ctrl+C when done.
+
+The launchers are unsigned. Your computer may ask for approval or block
+downloaded scripts. Follow your organisation's security policy. A microphone
+permission prompt is normal. If the setup fails, check the window for details.
+
+For an immediate preview, open submission/demo.mp4. The original demo and
+standalone HTML show the scripted edition. Use a launcher for the live AI.
+See README.md for technical details and alternative setup.

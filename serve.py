@@ -76,6 +76,7 @@ if __name__ == '__main__':
     parser.add_argument('--model', default='small.en', help='Whisper model ID or local directory')
     parser.add_argument('--port', type=int, default=3000)
     parser.add_argument('--ai', action='store_true', help='Generate replies with local Ollama')
+    parser.add_argument('--open', action='store_true', help='Open the app in the default browser')
     args = parser.parse_args()
     if args.ai:
         from emma import Emma
@@ -86,4 +87,7 @@ if __name__ == '__main__':
         model = WhisperModel(args.model, device='cpu', compute_type='int8', cpu_threads=2)
     with ThreadingHTTPServer(('127.0.0.1', args.port), partial(Handler, directory=str(ROOT))) as server:
         print(f'Open http://localhost:{server.server_port}', flush=True)
+        if args.open:
+            import webbrowser
+            webbrowser.open(f'http://localhost:{server.server_port}')
         server.serve_forever()

@@ -12,7 +12,13 @@ This educational prototype uses fictional characters and synthetic voices. Use i
 
 ![Practice screen showing Margaret and her opening refusal](submission/preview.png)
 
-## Hands-free local AI
+## Start the full AI demo
+
+Extract the complete ZIP and double-click **Start Windows.cmd** on Windows x64 or **Start Mac.command** on macOS 14+. Keep the terminal open until the browser opens. First launch needs internet and several GB of downloads. See [START HERE](START%20HERE.txt) for permissions, available space and stopping instructions.
+
+The launchers verify the downloaded uv archive and portable Ollama package. They use a compatible Python 3.12 or download it, prepare isolated packages and reuse an existing Ollama service if available. The local app uses an available loopback port. Press Ctrl+C to stop. Closing the browser alone leaves the server running.
+
+## Manual setup for hands-free local AI
 
 Install [Ollama](https://ollama.com/download) and run `ollama serve` if the service is not already running. In another terminal, run the following from the project folder with Python 3.11 or 3.12.
 
