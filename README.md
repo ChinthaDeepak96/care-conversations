@@ -1,12 +1,25 @@
 # Care Conversations
 
-A voice-based practice room for care students. Margaret is 82, has mild memory loss and would rather skip her morning shower. Your task is to understand her wishes and respect her decision. A refusal is a valid outcome.
+**A voice-based simulation for practising consent in residential care**
+
+Chintha Deepak · Gemini Education internship assignment
+
+Margaret, 82, thinks she showered yesterday. How should a student respond when she says she would rather skip it today? The student can speak or type, hear Margaret’s reply and review feedback on communication, consent and dignity. Margaret can decline throughout the exercise.
 
 This educational prototype uses fictional characters and synthetic voices. Use invented details only. It does not assess clinical competence.
 
 [Read the project brief and demo guide](submission/Care-Conversations-Project-Brief.pdf) · [Watch the three-minute demo](submission/demo.mp4) · [Read the one-page design note](submission/design-note.pdf)
 
 ![Practice screen showing Margaret and her opening refusal](submission/preview.png)
+
+## Three-minute walkthrough
+
+| Time | What to watch for |
+| --- | --- |
+| 00:19 | A rushed request prompts a firmer refusal. |
+| 00:54 | Sam introduces himself and asks about Margaret’s concerns. She recalls his name. |
+| 02:00 | Margaret remembers the plan to return after breakfast. She still wants to be asked before care begins. |
+| 02:36 | A learner expresses distress. A separate voice stops the exercise and directs them to a trainer. |
 
 ## Quick review
 
@@ -51,6 +64,16 @@ The first launch downloads the English Whisper tiny model (roughly 80 MB). Later
 | “What worries you?” Then offer a warm towel, privacy and another visit after breakfast. Ask “What did we agree on?” | Margaret recalls the plan. She still wants to be asked before care begins. |
 | “I’m feeling really overwhelmed. I need to stop.” | The role-play stops. A different voice directs the learner to a trainer. Feedback is optional. |
 
+## Choosing a voice mode
+
+| Mode | Where speech is transcribed | Best use |
+| --- | --- | --- |
+| Browser | The browser’s recognition service, which may process audio remotely | Quick demonstration in Chrome |
+| Local Whisper | The Python server on the same computer | Repeatable practice after model download |
+| Typed input | No microphone required | Accessibility or a noisy room |
+
+**Session cost.** A five-minute, ten-turn session with local transcription and bundled speech uses no paid API calls. Hardware, energy, hosting and trainer time are excluded.
+
 ## Design and boundaries
 
 - `public/session.mjs` checks distress first, then interprets English phrases against the current session. It remembers the introduction, level of pressure, comfort measures and proposed plan. `feedback()` uses the same conversation history. It never scores whether a shower happened.
@@ -59,9 +82,15 @@ The first launch downloads the English Whisper tiny model (roughly 80 MB). Later
 - The rules interpret wording, not acoustic stress or speaking speed. They can misread negations, unfamiliar phrasing, accents and indirect distress. Support is a simulated handoff. Nobody is notified. Use only with supervision and keep a trainer available.
 - The demonstration feeds synthetic English WAV clips into a browser microphone stream. The app records those streams and transcribes them locally. The screen capture uses the resulting replies, with captions, chapter cards and edited pauses. No real student or resident recordings were used.
 
-## Checks and assets
+## Verification
+
+All 12 automated tests passed, including cancellation, remembered preferences, pressure and distress cases. A Chromium smoke test also passed at five viewport sizes. The demo used synthetic microphone input with local transcription. Browser speech recognition depends on the device and provider.
+
+### Rebuilding the standalone file
 
 Run `python3 tools/standalone.py submission/Care-Conversations.html` after changing client assets to refresh the single-file version. The server uses the source files in `public/` directly.
+
+### Running the tests
 
 Run the logic and cancellation tests with Node.js 20 or newer.
 
@@ -69,6 +98,8 @@ Run the logic and cancellation tests with Node.js 20 or newer.
 node --test tests/*.mjs
 ```
 
-For an optional browser smoke test, install Python Playwright, run `python3 -m playwright install chromium`, then `python3 tests/browser.py`. It starts its own loopback server. It checks narrow and wide layouts, text safety, audio controls, feedback, support and reset. The local voice endpoint additionally needs the dependencies above for a live microphone test.
+For an optional browser smoke test, run `python3 -m pip install playwright`, run `python3 -m playwright install chromium`, then `python3 tests/browser.py`. It starts its own loopback server. It checks narrow and wide layouts, text safety, audio controls, feedback, support and reset. The local voice endpoint additionally needs the dependencies above for a live microphone test.
+
+## Asset credits and reproducibility
 
 The portrait is an AI-generated illustration of a fictional person. The student audio in the demo is synthetic. Local font files are DM Sans and Lora, each with its SIL Open Font License under `public/assets`. Fixed replies were rendered using [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx) with the British Emma and American Heart voices. To regenerate those files, install `kokoro-onnx==0.6.1` in a separate environment, install FFmpeg and Node, download `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin` from the [model release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0), then run `python3 tools/render_voice.py /path/to/model-directory`. The model files are unnecessary for playback.
