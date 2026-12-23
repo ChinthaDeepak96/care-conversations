@@ -38,6 +38,13 @@ with subprocess.Popen([sys.executable, 'serve.py', '--port', '49283'],
         page.press('#input', 'Enter')
         assert not page.locator('.bubble b').count()
         assert page.locator('.bubble').last.inner_text().startswith('No shower')
+        initial_height = page.locator('aside').bounding_box()['height']
+        for _ in range(12):
+            page.fill('#input', 'What worries you about a shower?')
+            page.press('#input', 'Enter')
+        assert page.locator('aside').bounding_box()['height'] == initial_height
+        assert page.locator('#chat').evaluate('(el) => el.scrollTop > 0 && el.scrollHeight > el.clientHeight')
+        assert page.locator('#mic').bounding_box()['y'] < 850
         page.click('#end')
         assert page.locator('#feedback h3').count() == 3
         page.click('#review')

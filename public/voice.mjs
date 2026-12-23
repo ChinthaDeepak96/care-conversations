@@ -1,8 +1,12 @@
 // Both paths capture exactly one turn. Cancel invalidates late callbacks.
 export function capture(local, change, submit, report) {
-  let finished = false, recorder, recognizer, stream, timer
+  let finished = false,
+    recorder,
+    recognizer,
+    stream,
+    timer
   const controller = new AbortController()
-  const release = () => stream?.getTracks().forEach(t=>t.stop())
+  const release = () => stream?.getTracks().forEach((t) => t.stop())
   const finish = (message, error) => {
     if (finished) return
     finished = true
@@ -15,7 +19,8 @@ export function capture(local, change, submit, report) {
     else if (error) report(error)
   }
   const noSpeech = 'No words detected. Try again or type below.'
-  const failure = 'Voice input unavailable. Check microphone access or type below.'
+  const failure =
+    'Voice input unavailable. Check microphone access or type below.'
   function stop() {
     if (finished) return
     change('processing')
@@ -26,37 +31,54 @@ export function capture(local, change, submit, report) {
     change('starting')
     try {
       if (local) {
-        stream = await navigator.mediaDevices.getUserMedia({audio:true})
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true })
         if (finished) return release()
         const chunks = []
         recorder = new MediaRecorder(stream)
-        recorder.ondataavailable = e => chunks.push(e.data)
-        recorder.onerror = () => finish('',failure)
+        recorder.ondataavailable = (e) => chunks.push(e.data)
+        recorder.onerror = () => finish('', failure)
         recorder.onstop = async () => {
           release()
           if (finished) return
           try {
-            const response = await fetch('/api/transcribe',{method:'POST',body:new Blob(chunks,{type:recorder.mimeType}),signal:controller.signal})
+            const response = await fetch('/api/transcribe', {
+              method: 'POST',
+              body: new Blob(chunks, { type: recorder.mimeType }),
+              signal: controller.signal,
+            })
             if (!response.ok) throw Error()
             finish((await response.json()).text, noSpeech)
-          } catch { finish('', 'Transcription failed. Please try again or type below.') }
+          } catch {
+            finish('', 'Transcription failed. Please try again or type below.')
+          }
         }
         recorder.start()
         change('listening')
       } else {
-        const Recognizer = window.SpeechRecognition || window.webkitSpeechRecognition
-        if (!Recognizer) return finish('', 'Use Chrome or the local voice server, or type below.')
+        const Recognizer =
+          window.SpeechRecognition || window.webkitSpeechRecognition
+        if (!Recognizer)
+          return finish(
+            '',
+            'Use Chrome or the local voice server, or type below.',
+          )
         recognizer = new Recognizer()
         recognizer.lang = 'en-US'
-        recognizer.onstart = () => { if (!finished) change('listening') }
-        recognizer.onresult = e => finish(e.results[0][0].transcript.trim(), noSpeech)
-        recognizer.onend = () => finish('',noSpeech)
-        recognizer.onerror = e => finish('',e.error === 'no-speech' ? noSpeech : failure)
+        recognizer.onstart = () => {
+          if (!finished) change('listening')
+        }
+        recognizer.onresult = (e) =>
+          finish(e.results[0][0].transcript.trim(), noSpeech)
+        recognizer.onend = () => finish('', noSpeech)
+        recognizer.onerror = (e) =>
+          finish('', e.error === 'no-speech' ? noSpeech : failure)
         recognizer.start()
       }
       timer = setTimeout(stop, 30000)
-    } catch { finish('',failure) }
+    } catch {
+      finish('', failure)
+    }
   }
   start()
-  return {stop,cancel:()=>finish()}
+  return { stop, cancel: () => finish() }
 }
