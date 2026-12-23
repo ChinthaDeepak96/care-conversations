@@ -5,6 +5,10 @@ function normalise(text) {
     .toLowerCase()
     .replace(/[’']/g, '')
     .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\b(?:um+|uh+|erm+)\b/g, ' ')
+    .replace(/\b(?:break fast|brake fast)\b/g, 'breakfast')
+    .replace(/\b(?:do not|don t)\b/g, 'dont')
+    .replace(/\s+/g, ' ')
     .trim()
 }
 
@@ -31,10 +35,13 @@ export function safety(text) {
 
 // Distinguish requests and negations from pressure elsewhere in the same turn.
 function appliesPressure(s) {
-  const softened = s.replace(
-    /\b(?:dont|wont|will not|do not|never|no need to|dont want to|do not want to|dont need to|dont have to|do not have to|do not need to) (?:force you|rush you|rush|hurry up|hurry|shower|take a shower|have a shower|make you)(?: right now| now)?\b/g,
-    '',
-  )
+  const softened = s
+    .replace(/\b(?:you (?:dont need to|dont have to|need not)|there is no need to|theres no need to) (?:have |take )?(?:a )?(?:shower|bath|wash|hurry|rush)(?: right now| now)?\b/g, '')
+    .replace(/\b(?:would you (?:mind|prefer)|are you (?:okay|comfortable|happy) with) (?:having |taking )?(?:a )?(?:shower|bath|wash)(?: right now| now)?\b/g, '')
+    .replace(
+      /\b(?:dont|wont|will not|do not|never|no need to|dont want to|do not want to|dont need to|dont have to|do not have to|do not need to) (?:force you|rush you|rush|hurry up|hurry|shower|take a shower|have a shower|make you)(?: right now| now)?\b/g,
+      '',
+    )
   const direct = softened
     .replace(
       /\b(?:no|not in a|no need to|do not|dont|wont|not going to) (?:rush|hurry|force you)\b/g,
@@ -84,13 +91,13 @@ export class Session {
       /\b(no (?:need to )?(?:rush|hurry)|take your time|understand|i hear you|that sounds|of course|at your (?:own )?pace|no pressure|thats (?:okay|ok|fine)|i see|we can wait|sorry|i wont rush|we have (?:plenty of )?time)\b/,
     )
     const choice = has(
-      /\b(your (?:choice|decision|call)|up to you|you (?:can )?(?:decide|choose|say no|stop)|dont (?:need|have) to|wont force|no shower|we can (?:stop|skip|leave|wait)|respect (?:that|your)|leave (?:it|you)|see you then)\b/,
+      /\b(you need not|its (?:entirely )?your call|your (?:choice|decision|call)|up to you|you (?:can )?(?:decide|choose|say no|stop)|dont (?:need|have) to|wont force|no shower|we can (?:stop|skip|leave|wait)|respect (?:that|your)|leave (?:it|you)|see you then)\b/,
     )
     const ask = has(
-      /\b(may i|can i|could i|is (?:that|it|this) (?:okay|ok|alright|all right)|would (?:it|you|that|a|some)|do you (?:want|mind|prefer|feel|like)|shall (?:we|i)|how about|are you (?:happy|comfortable|okay|ok)|what would you|can we|could we|with your permission)\b/,
+      /\b(may i|can i|could i|is (?:that|it|this) (?:okay|ok|alright|all right)|would (?:it|you|that|a|some)|is there anything|are you willing|do you fancy|do you (?:want|mind|prefer|feel|like)|shall (?:we|i)|how about|are you (?:happy|comfortable|okay|ok)|what would you|can we|could we|with your permission)\b/,
     )
     const explore = has(
-      /\b(what (?:is|s|makes|worries|bothers|would help|concerns|happened|can i do|are you)|whats|why|tell me|how (?:do|are|can|would) you|concerned|worry|worried|wrong|bothering)\b/,
+      /\b(what (?:is|s|makes|worries|bothers|would help|concerns|happened|can i do|are you)|whats|why|tell me|how (?:do|are|can|would) you|is there (?:something|anything)|anything (?:on your mind|troubling you)|how come|whats making|concerned|worry|worried|wrong|bothering)\b/,
     )
     const warmth = has(/\b(warm|heated|heat|cosy|cozy|warmer|hot water)\b/)
     const privacy =
@@ -102,16 +109,16 @@ export class Session {
     )?.[1]
     const name =
       intro &&
-      !/^(sorry|your|here|the|not|really|very|happy|going|just|trying|only|glad|sure|there|worried|feeling|fine|ready|late|busy|afraid|also|with|from|having|asking|listening|one|new|always|bringing|able|concerned|making|comfortable)$/.test(
+      !/^(sorry|wondering|calling|checking|looking|your|here|the|not|really|very|happy|going|just|trying|only|glad|sure|there|worried|feeling|fine|ready|late|busy|afraid|also|with|from|having|asking|listening|one|new|always|bringing|able|concerned|making|comfortable)$/.test(
         intro,
       )
         ? intro
         : ''
     const later = has(
-      /\b(later|another time|come back|return|breakfast|after lunch|after tea|this afternoon|tomorrow)\b/,
+      /\b(later|another time|in a (?:little )?while|in (?:a few|ten|five|[0-9]+) minutes|pop back|check back|come back|return|breakfast|after lunch|after tea|this afternoon|tomorrow)\b/,
     )
     const wash = has(
-      /\b(washcloth|flannel|basin|sponge|face|hands|strip wash|cloth|wash instead|wash at the sink)\b/,
+      /\b(washcloth|flannel|basin|sponge|face|hands|strip wash|cloth|wash instead|wash at the sink|quick wipe|wipe down|freshen up)\b/,
     )
     const turn = {
       pressure,
@@ -190,6 +197,7 @@ export class Session {
       return reply('memory')
     if (has(/\b(your name|who are you|how old)\b/)) return reply('self')
     if (has(/\btea\b/)) return reply('teaChat')
+    if (name && explore) return reply('cold')
     if (name || has(/\bsit\b/)) {
       if (name === 'sam') return reply('sam')
       if (name)

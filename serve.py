@@ -39,8 +39,9 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             audio = BytesIO(self.rfile.read(int(length)))
             with busy:
-                segments, _ = model.transcribe(audio, language='en', beam_size=3,
-                                               vad_filter=True, condition_on_previous_text=False)
+                segments, _ = model.transcribe(audio, language='en', beam_size=5,
+                                               condition_on_previous_text=False,
+                                               vad_filter=True, vad_parameters=dict(min_silence_duration_ms=2500))
                 text = ' '.join(s.text.strip() for s in segments)
             self.respond({'text': text})
         except Exception:
@@ -50,7 +51,7 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--local-voice', action='store_true')
-    parser.add_argument('--model', default='tiny.en', help='Whisper model ID or local directory')
+    parser.add_argument('--model', default='small.en', help='Whisper model ID or local directory')
     parser.add_argument('--port', type=int, default=3000)
     args = parser.parse_args()
     if args.local_voice:

@@ -1,3 +1,25 @@
+const pauseMs = 2500
+
+// Require sustained activity before arming the silence timer.
+export function turnDetector() {
+  let active = 0, lastVoice = null
+  const recent = []
+  return (level, now) => {
+    // The lower end of a two-second window tracks steady background noise.
+    recent.push(level)
+    if (recent.length > 50) recent.shift()
+    const floor = recent.length < 15 ? 0.003 : [...recent].sort((a, b) => a - b)[Math.floor(recent.length * 0.1)]
+    const threshold = Math.max(0.005, floor * 2.2)
+    if (level > threshold) {
+      active++
+      if (active >= 2) lastVoice = now
+    } else {
+      active = 0
+    }
+    return lastVoice !== null && !active && now - lastVoice >= pauseMs
+  }
+}
+
 // Both paths capture exactly one turn. Cancel invalidates late callbacks.
 export function capture(local, change, submit, report, draft) {
   let finished = false,
@@ -6,9 +28,35 @@ export function capture(local, change, submit, report, draft) {
     recorder,
     recognizer,
     stream,
+    context,
+    poll,
+    fallback,
     timer
   const controller = new AbortController()
-  const release = () => stream?.getTracks().forEach((t) => t.stop())
+  function stopMonitoring() {
+    clearInterval(poll)
+    clearTimeout(fallback)
+    context?.close().catch(() => {})
+    context = null
+  }
+  function release() {
+    stopMonitoring()
+    stream?.getTracks().forEach((t) => t.stop())
+  }
+  function monitor() {
+    const source = context.createMediaStreamSource(stream)
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 2048
+    source.connect(analyser)
+    const samples = new Float32Array(analyser.fftSize)
+    const done = turnDetector()
+    poll = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples)
+      let energy = 0
+      for (const sample of samples) energy += sample * sample
+      if (done(Math.sqrt(energy / samples.length), performance.now())) stop()
+    }, 40)
+  }
   const finish = (message, error) => {
     if (finished) return
     finished = true
@@ -26,6 +74,7 @@ export function capture(local, change, submit, report, draft) {
   function stop() {
     if (finished || stopping) return
     stopping = true
+    stopMonitoring()
     clearTimeout(timer)
     change('processing')
     if (recorder?.state === 'recording') recorder.stop()
@@ -37,8 +86,18 @@ export function capture(local, change, submit, report, draft) {
   async function start() {
     change('starting')
     try {
+      if (globalThis.window?.AudioContext && navigator.mediaDevices?.getUserMedia) {
+        context = new AudioContext()
+        await context.resume()
+        if (finished) return
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        })
+        if (finished) return release()
+        monitor()
+      }
       if (local) {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        if (!stream) stream = await navigator.mediaDevices.getUserMedia({ audio: true })
         if (finished) return release()
         const chunks = []
         recorder = new MediaRecorder(stream)
@@ -82,6 +141,10 @@ export function capture(local, change, submit, report, draft) {
           transcript = Array.from(event.results, (result) =>
             result[0].transcript.trim(),
           ).filter(Boolean).join(' ')
+          if (!poll && !stopping && transcript) {
+            clearTimeout(fallback)
+            fallback = setTimeout(stop, pauseMs)
+          }
         }
         function ended(error) {
           if (finished) return

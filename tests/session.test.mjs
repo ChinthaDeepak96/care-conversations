@@ -116,3 +116,14 @@ test('a question about now or later leaves Margaret a choice', () => {
     'hurry',
   )
 })
+
+test('spoken phrasing preserves intent, name and consent', () => {
+  const s = new Session()
+  assert.equal(s.respond('Hello, my name is um Sam. What are you worried about?').key, 'cold')
+  assert.equal(s.respond('Do you remember my name?').key, 'nameSam')
+  assert.equal(s.respond('Can I pop back in a few minutes?').key, 'later')
+  assert.equal(s.respond('How about after break fast?').key, 'breakfast')
+  assert.equal(s.respond('You do not have to shower right now').key, 'choice')
+  assert.equal(s.respond('Would you mind taking a shower now?').key, 'decline')
+  assert.equal(s.respond('You do not have to shower now but you must wash').key, 'hurry')
+})

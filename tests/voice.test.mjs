@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { capture } from '../public/voice.mjs'
+import { capture, turnDetector } from '../public/voice.mjs'
 
 test('browser waits through pauses and sends revised segments once on stop', () => {
   let engine
@@ -99,4 +99,18 @@ test('unexpected browser disconnect keeps partial speech for review', () => {
   engine.onend()
   engine.onend()
   assert.deepEqual(drafts, ['Hello'])
+})
+
+test('only sustained speech arms auto-send and short pauses reset it', () => {
+  const done = turnDetector()
+  assert.equal(done(0, 5000), false)
+  assert.equal(done(0.12, 5040), false)
+  assert.equal(done(0, 8000), false)
+  done(0.05, 8040)
+  done(0.05, 8080)
+  assert.equal(done(0.001, 10080), false)
+  done(0.05, 10120)
+  done(0.05, 10160)
+  assert.equal(done(0.001, 12659), false)
+  assert.equal(done(0.001, 12660), true)
 })

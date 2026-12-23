@@ -36,7 +36,7 @@ python3 serve.py
 Open [localhost on port 3000](http://localhost:3000) in a current desktop Chrome browser. No account, build, API key or pip packages are needed for browser mode. If the port is occupied, pass `--port 3100` and use that port. Opening the HTML file directly will not load the modules.
 
 1. Select the speaker beside Margaret to hear her opening line. Browser autoplay rules require a user gesture.
-2. Tap the microphone, review the privacy notice, allow access, and speak one turn. Pause as needed and tap again to send the full turn. Recording stops and sends automatically at 30 seconds. If the browser disconnects early, review any captured text before sending.
+2. Tap the microphone, review the privacy notice, allow access, and speak one turn. After speech, about 2.5 seconds of quiet sends your turn automatically. Tap again to finish sooner. Recording is capped at 30 seconds. Background noise can affect timing. If the browser disconnects early, review any captured text before sending.
 3. Margaret speaks and shows a transcript. **Sound on** controls automatic replies. Select the speaker beside a message to replay it. If speech is unavailable, type and press Enter.
 4. Choose **End session** for feedback. Review the transcript or start over. **Get support** immediately ends the exercise and directs the student to a trainer.
 
@@ -55,7 +55,7 @@ python3 serve.py --local-voice
 
 If your default model cache is unavailable, run `HF_HOME="$PWD/models" HF_HUB_CACHE="$PWD/models/hub" python3 serve.py --local-voice --port 3100` and open http://localhost:3100.
 
-The first launch downloads the English Whisper tiny model (roughly 80 MB). Later runs can use the cached model. To select a pre-downloaded CTranslate2 model, pass `--model /path/to/model`. Open the same local URL. **Tap again when you finish speaking** in this mode. The server accepts same-origin microphone clips on the loopback interface, transcribes them in memory and returns only text. Do not expose this development server to the internet.
+The first launch downloads the English Whisper small.en model (roughly 500 MB). Later runs can use the cached model. To select a pre-downloaded CTranslate2 model, pass `--model /path/to/model`. Open the same local URL. Use `--model tiny.en` for a lighter model if needed. The server accepts same-origin microphone clips on the loopback interface, transcribes them in memory and returns only text. Do not expose this development server to the internet.
 
 ## Try these short conversations
 
@@ -86,7 +86,7 @@ The first launch downloads the English Whisper tiny model (roughly 80 MB). Later
 
 ## Verification
 
-All 13 automated tests passed, including cancellation, remembered preferences, pressure and distress cases. A Chromium smoke test also passed at five viewport sizes. The demo used synthetic microphone input with local transcription. Browser speech recognition depends on the device and provider.
+All 15 automated tests passed, including cancellation, remembered preferences, pressure and distress cases. A Chromium smoke test also passed at five viewport sizes. The demo used synthetic microphone input with local transcription. Browser speech recognition depends on the device and provider.
 
 ### Rebuilding the standalone file
 
