@@ -93,7 +93,7 @@ function play(line) {
   $('controls').classList.add('playing')
   $('prompt').textContent = 'Margaret is speaking…'
   const fallback = () => {
-    if (!window.speechSynthesis) {
+    if (ai || !window.speechSynthesis) {
       silence()
       pauseVoice()
       notice('Audio unavailable. Read the transcript above.')
@@ -103,7 +103,7 @@ function play(line) {
     playing = voice
     voice.lang = 'en-GB'
     const localVoice = window.speechSynthesis.getVoices().find(
-      (v) => v.localService && v.lang === 'en-GB' && /Serena|Kate|Stephanie|Fiona/i.test(v.name),
+      (v) => v.localService && v.lang === 'en-GB' && /Serena|Kate|Stephanie|Fiona|Grandma/i.test(v.name),
     )
     if (localVoice) voice.voice = localVoice
     voice.rate = 0.9
@@ -119,10 +119,11 @@ function play(line) {
     }
     window.speechSynthesis.speak(voice)
   }
-  if (!line.key) return fallback()
-  const clip = new Audio('audio/' + line.key + '.mp3')
+  if (!line.key && !line.audio) return fallback()
+  const clip = line.audio ? new Audio('data:audio/wav;base64,' + line.audio) : new Audio('audio/' + line.key + '.mp3')
   playing = clip
   clip.onended = playbackDone
+  clip.onerror = () => { if (playing === clip) fallback() }
   clip.play().catch(() => {
     if (playing === clip) fallback()
   })
@@ -191,7 +192,7 @@ async function send(value) {
       if (!response.ok) throw Error()
       const answer = await response.json()
       if (!answer.text?.trim()) throw Error()
-      reply = { text: answer.text }
+      reply = { text: answer.text, audio: answer.audio }
       closing = answer.closing === true
     } catch {
       if (!ended) notice('Local AI unavailable. Using a scripted reply.')
@@ -315,7 +316,8 @@ function privacyText() {
     (local
       ? 'Audio goes to the local server for transcription in memory.'
       : 'Your browser may send your speech to its recognition provider. You can type instead.') +
-    '</p><p>The mic automatically reopens after each reply until goodbye, inactivity, or Pause mic. Pause for 2.5 seconds to send, or tap again to send sooner. Each turn lasts up to 30 seconds. Your transcript stays in this tab and clears on reload. Device speech services may process spoken replies.</p>'
+    '</p><p>The mic automatically reopens after each reply until goodbye, inactivity, or Pause mic. Pause for 2.5 seconds to send, or tap again to send sooner. Each turn lasts up to 30 seconds. Your transcript stays in this tab and clears on reload. ' +
+    (ai ? 'Kokoro generates Margaret’s voice on this computer.</p>' : 'Device speech services may process spoken replies.</p>')
   )
 }
 function info(title, html, record = false) {

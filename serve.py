@@ -12,6 +12,7 @@ import margaret
 ROOT = Path(__file__).resolve().parent / 'public'
 model = None
 ai_model = None
+emma = None
 busy = Lock()
 
 
@@ -51,6 +52,11 @@ class Handler(SimpleHTTPRequestHandler):
                 answer = margaret.reply(ai_model, messages)
             except (OSError, RuntimeError, ValueError, KeyError, TypeError):
                 return self.respond({}, 503)
+            try:
+                answer['audio'] = emma.render(answer['text'])
+            except Exception:
+                # Preserve the transcript if voice synthesis fails.
+                answer['audio'] = None
             return self.respond(answer)
         try:
             audio = BytesIO(self.rfile.read(int(length)))
@@ -72,6 +78,8 @@ if __name__ == '__main__':
     parser.add_argument('--ai', action='store_true', help='Generate replies with local Ollama')
     args = parser.parse_args()
     if args.ai:
+        from emma import Emma
+        emma = Emma()
         ai_model = 'llama3.2'
     if args.local_voice:
         from faster_whisper import WhisperModel

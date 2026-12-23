@@ -14,7 +14,7 @@ This educational prototype uses fictional characters and synthetic voices. Use i
 
 ## Hands-free local AI
 
-Install Ollama and run `ollama serve` if the service is not already running. In another terminal, run the following from the project folder with Python 3.11 or 3.12.
+Install [Ollama](https://ollama.com/download) and run `ollama serve` if the service is not already running. In another terminal, run the following from the project folder with Python 3.11 or 3.12.
 
 ```sh
 ollama pull llama3.2
@@ -24,9 +24,20 @@ python3 -m pip install -r requirements.txt
 HF_HOME="$PWD/models" HF_HUB_CACHE="$PWD/models/hub" python3 serve.py --local-voice --ai --port 3100
 ```
 
+For Windows PowerShell, use these commands instead with Python 3.12 and Ollama running.
+
+```powershell
+ollama pull llama3.2
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe serve.py --local-voice --ai --port 3100
+```
+
+Allow several GB of disk space and internet access for setup. The first AI launch downloads and verifies the Kokoro model and voice pack (about 120 MB combined) and downloads Whisper if absent. Wait for the server to print its address.
+
 Open http://localhost:3100 and look for **Local AI**. Tap the mic and approve access once. Pause for 2.5 seconds after speaking. The mic switches off during transcription and playback, then reopens automatically. Use **Pause mic** to stop without losing the conversation. A farewell, a hidden tab, an empty 30-second turn or an error can pause listening. End session shows feedback. Closing detection is approximate.
 
-Whisper transcribes English locally. Ollama generates replies from the opening exchange and recent turns (up to 42 messages, shortened for context). Reloading starts fresh. Use invented details only. AI can misremember facts. Device speech synthesis reads generated replies and may use network services. Safety checks and feedback still use the session rules. A notice identifies scripted fallback if Ollama fails. The standalone HTML and default server use scripted replies. Model weights are separate downloads. The original video and PDFs demonstrate the earlier scripted workflow.
+Whisper transcribes English locally. Ollama generates replies from the opening exchange and recent turns (up to 42 messages, shortened for context). Reloading starts fresh. Use invented details only. AI can misremember facts. Kokoro generates English audio with the same British Emma voice and speed as the recorded Margaret lines. AI mode plays the resulting WAV audio without relying on installed system voices. Safety checks and feedback still use the session rules. A notice identifies scripted fallback if Ollama fails. The standalone HTML and default server use scripted replies. Model weights are separate downloads. The original video and PDFs demonstrate the earlier scripted workflow.
 
 ## Three-minute walkthrough
 
