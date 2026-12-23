@@ -155,7 +155,7 @@ function setMode(next) {
   const prompt = {
     idle: 'Tap to speak',
     starting: 'Opening microphone…',
-    listening: 'Listening… Tap to stop',
+    listening: 'Listening… Tap to send',
     processing: 'Transcribing…',
   }[mode]
   $('prompt').textContent = prompt
@@ -170,7 +170,11 @@ function startVoice() {
   begin()
   silence()
   notice('')
-  listening = capture(local, setMode, send, notice)
+  listening = capture(local, setMode, send, notice, (text) => {
+    input.value = [input.value, text].filter(Boolean).join(' ')
+    input.oninput()
+    notice('Listening ended early. Check the text below before sending.')
+  })
 }
 mic.onclick = async () => {
   if (mode === 'listening') return listening.stop()
@@ -227,7 +231,7 @@ function privacyText() {
     (local
       ? 'Audio goes to the local server for transcription in memory.'
       : 'Your browser may send your speech to its recognition provider. You can type instead.') +
-    '</p><p>Each tap records one turn, up to 30 seconds. Your transcript stays in this tab and clears on reload. Device speech services may process replies that include a name.</p>'
+    '</p><p>Tap again to send your full turn. It sends automatically after 30 seconds. Your transcript stays in this tab and clears on reload. Device speech services may process replies that include a name.</p>'
   )
 }
 function info(title, html, record = false) {
@@ -254,7 +258,7 @@ $('privacy').onclick = async () => {
 $('guide').onclick = () =>
   info(
     'Practice guide',
-    '<h3>Start with Margaret</h3><p>Play her opening line using the speaker icon. Introduce yourself with a fictional name. Ask what worries her and listen before offering options.</p><h3>Speak or type</h3><p>Tap the microphone, allow access and speak. Tap again to finish if needed. Margaret replies aloud when sound is on. Use the text box if words are missed.</p><h3>Respect her decision</h3><p>A shower is optional. End the session for feedback on your wording. If the exercise feels distressing, select Get support to stop and speak to your trainer.</p>',
+    '<h3>Start with Margaret</h3><p>Play her opening line using the speaker icon. Introduce yourself with a fictional name. Ask what worries her and listen before offering options.</p><h3>Speak or type</h3><p>Tap the microphone, allow access and speak. Pause as needed. Tap again to send, or it sends after 30 seconds. Margaret replies aloud when sound is on. Use the text box if words are missed.</p><h3>Respect her decision</h3><p>A shower is optional. End the session for feedback on your wording. If the exercise feels distressing, select Get support to stop and speak to your trainer.</p>',
   )
 window.addEventListener('pagehide', () => {
   listening?.cancel()

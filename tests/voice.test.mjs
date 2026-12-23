@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { capture } from '../public/voice.mjs'
 
-test('browser recognition submits one final turn despite a second result', () => {
+test('browser waits through pauses and sends revised segments once on stop', () => {
   let engine
   globalThis.window = {
     SpeechRecognition: class {
@@ -12,6 +12,7 @@ test('browser recognition submits one final turn despite a second result', () =>
       start() {
         this.onstart()
       }
+      stop() {}
       abort() {
         this.onend()
       }
@@ -19,16 +20,22 @@ test('browser recognition submits one final turn despite a second result', () =>
   }
   const states = [],
     messages = []
-  capture(
+  const rec = capture(
     false,
     (s) => states.push(s),
     (s) => messages.push(s),
     assert.fail,
   )
-  const result = { results: [[{ transcript: '  Hello Margaret  ' }]] }
-  engine.onresult(result)
-  engine.onresult(result)
-  assert.deepEqual(states, ['starting', 'listening', 'idle'])
+  assert.equal(engine.continuous, true)
+  assert.equal(engine.interimResults, true)
+  const hello = [{ transcript: ' Hello ' }]
+  engine.onresult({ results: [hello] })
+  engine.onresult({ results: [hello, [{ transcript: ' Mar ' }]] })
+  assert.deepEqual(messages, [])
+  rec.stop()
+  engine.onresult({ results: [hello, [{ transcript: ' Margaret ' }]] })
+  engine.onend()
+  assert.deepEqual(states, ['starting', 'listening', 'processing', 'idle'])
   assert.deepEqual(messages, ['Hello Margaret'])
 })
 
@@ -76,4 +83,20 @@ test('a microphone granted after cancellation is released immediately', async ()
   })
   await audio
   assert.ok(stopped)
+})
+
+test('unexpected browser disconnect keeps partial speech for review', () => {
+  let engine
+  globalThis.window = {
+    SpeechRecognition: class {
+      start() { engine = this }
+      abort() {}
+    },
+  }
+  const drafts = []
+  capture(false, () => {}, assert.fail, assert.fail, text => drafts.push(text))
+  engine.onresult({ results: [[{ transcript: 'Hello' }]] })
+  engine.onend()
+  engine.onend()
+  assert.deepEqual(drafts, ['Hello'])
 })

@@ -1,6 +1,8 @@
 // Both paths capture exactly one turn. Cancel invalidates late callbacks.
-export function capture(local, change, submit, report) {
+export function capture(local, change, submit, report, draft) {
   let finished = false,
+    stopping = false,
+    transcript = '',
     recorder,
     recognizer,
     stream,
@@ -22,10 +24,15 @@ export function capture(local, change, submit, report) {
   const failure =
     'Voice input unavailable. Check microphone access or type below.'
   function stop() {
-    if (finished) return
+    if (finished || stopping) return
+    stopping = true
+    clearTimeout(timer)
     change('processing')
     if (recorder?.state === 'recording') recorder.stop()
-    else recognizer?.stop()
+    else if (recognizer) {
+      timer = setTimeout(() => finish(transcript, noSpeech), 3000)
+      recognizer.stop()
+    }
   }
   async function start() {
     change('starting')
@@ -64,14 +71,29 @@ export function capture(local, change, submit, report) {
           )
         recognizer = new Recognizer()
         recognizer.lang = 'en-US'
+        recognizer.continuous = true
+        recognizer.interimResults = true
         recognizer.onstart = () => {
-          if (!finished) change('listening')
+          if (!finished && !stopping) change('listening')
         }
-        recognizer.onresult = (e) =>
-          finish(e.results[0][0].transcript.trim(), noSpeech)
-        recognizer.onend = () => finish('', noSpeech)
+        recognizer.onresult = (event) => {
+          if (finished) return
+          // Results include earlier segments and revisions to the interim tail.
+          transcript = Array.from(event.results, (result) =>
+            result[0].transcript.trim(),
+          ).filter(Boolean).join(' ')
+        }
+        function ended(error) {
+          if (finished) return
+          if (stopping && !error) return finish(transcript, noSpeech)
+          if (transcript && draft) {
+            finish()
+            draft(transcript)
+          } else finish('', error || noSpeech)
+        }
+        recognizer.onend = () => ended()
         recognizer.onerror = (e) =>
-          finish('', e.error === 'no-speech' ? noSpeech : failure)
+          ended(e.error === 'no-speech' ? noSpeech : failure)
         recognizer.start()
       }
       timer = setTimeout(stop, 30000)

@@ -1346,8 +1346,10 @@ export class Session {
 }
 
 // Both paths capture exactly one turn. Cancel invalidates late callbacks.
-export function capture(local, change, submit, report) {
+export function capture(local, change, submit, report, draft) {
   let finished = false,
+    stopping = false,
+    transcript = '',
     recorder,
     recognizer,
     stream,
@@ -1369,10 +1371,15 @@ export function capture(local, change, submit, report) {
   const failure =
     'Voice input unavailable. Check microphone access or type below.'
   function stop() {
-    if (finished) return
+    if (finished || stopping) return
+    stopping = true
+    clearTimeout(timer)
     change('processing')
     if (recorder?.state === 'recording') recorder.stop()
-    else recognizer?.stop()
+    else if (recognizer) {
+      timer = setTimeout(() => finish(transcript, noSpeech), 3000)
+      recognizer.stop()
+    }
   }
   async function start() {
     change('starting')
@@ -1411,14 +1418,29 @@ export function capture(local, change, submit, report) {
           )
         recognizer = new Recognizer()
         recognizer.lang = 'en-US'
+        recognizer.continuous = true
+        recognizer.interimResults = true
         recognizer.onstart = () => {
-          if (!finished) change('listening')
+          if (!finished && !stopping) change('listening')
         }
-        recognizer.onresult = (e) =>
-          finish(e.results[0][0].transcript.trim(), noSpeech)
-        recognizer.onend = () => finish('', noSpeech)
+        recognizer.onresult = (event) => {
+          if (finished) return
+          // Results include earlier segments and revisions to the interim tail.
+          transcript = Array.from(event.results, (result) =>
+            result[0].transcript.trim(),
+          ).filter(Boolean).join(' ')
+        }
+        function ended(error) {
+          if (finished) return
+          if (stopping && !error) return finish(transcript, noSpeech)
+          if (transcript && draft) {
+            finish()
+            draft(transcript)
+          } else finish('', error || noSpeech)
+        }
+        recognizer.onend = () => ended()
         recognizer.onerror = (e) =>
-          finish('', e.error === 'no-speech' ? noSpeech : failure)
+          ended(e.error === 'no-speech' ? noSpeech : failure)
         recognizer.start()
       }
       timer = setTimeout(stop, 30000)
@@ -1582,7 +1604,7 @@ function setMode(next) {
   const prompt = {
     idle: 'Tap to speak',
     starting: 'Opening microphone…',
-    listening: 'Listening… Tap to stop',
+    listening: 'Listening… Tap to send',
     processing: 'Transcribing…',
   }[mode]
   $('prompt').textContent = prompt
@@ -1597,7 +1619,11 @@ function startVoice() {
   begin()
   silence()
   notice('')
-  listening = capture(local, setMode, send, notice)
+  listening = capture(local, setMode, send, notice, (text) => {
+    input.value = [input.value, text].filter(Boolean).join(' ')
+    input.oninput()
+    notice('Listening ended early. Check the text below before sending.')
+  })
 }
 mic.onclick = async () => {
   if (mode === 'listening') return listening.stop()
@@ -1654,7 +1680,7 @@ function privacyText() {
     (local
       ? 'Audio goes to the local server for transcription in memory.'
       : 'Your browser may send your speech to its recognition provider. You can type instead.') +
-    '</p><p>Each tap records one turn, up to 30 seconds. Your transcript stays in this tab and clears on reload. Device speech services may process replies that include a name.</p>'
+    '</p><p>Tap again to send your full turn. It sends automatically after 30 seconds. Your transcript stays in this tab and clears on reload. Device speech services may process replies that include a name.</p>'
   )
 }
 function info(title, html, record = false) {
@@ -1681,7 +1707,7 @@ $('privacy').onclick = async () => {
 $('guide').onclick = () =>
   info(
     'Practice guide',
-    '<h3>Start with Margaret</h3><p>Play her opening line using the speaker icon. Introduce yourself with a fictional name. Ask what worries her and listen before offering options.</p><h3>Speak or type</h3><p>Tap the microphone, allow access and speak. Tap again to finish if needed. Margaret replies aloud when sound is on. Use the text box if words are missed.</p><h3>Respect her decision</h3><p>A shower is optional. End the session for feedback on your wording. If the exercise feels distressing, select Get support to stop and speak to your trainer.</p>',
+    '<h3>Start with Margaret</h3><p>Play her opening line using the speaker icon. Introduce yourself with a fictional name. Ask what worries her and listen before offering options.</p><h3>Speak or type</h3><p>Tap the microphone, allow access and speak. Pause as needed. Tap again to send, or it sends after 30 seconds. Margaret replies aloud when sound is on. Use the text box if words are missed.</p><h3>Respect her decision</h3><p>A shower is optional. End the session for feedback on your wording. If the exercise feels distressing, select Get support to stop and speak to your trainer.</p>',
   )
 window.addEventListener('pagehide', () => {
   listening?.cancel()
