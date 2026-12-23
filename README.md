@@ -3,3 +3,66 @@
 A voice-based practice room for care students. Margaret is 82, has mild memory loss and would rather skip her morning shower. Your task is to understand her wishes and respect her decision. A refusal is a valid outcome.
 
 This educational prototype uses fictional characters and synthetic voices. Use invented details only. It does not assess clinical competence.
+
+[Watch the three-minute demo](submission/demo.mp4) · [Read the one-page design note](submission/design-note.pdf)
+
+![Practice screen showing Margaret and her opening refusal](submission/preview.png)
+
+## Run on a laptop
+
+With Python 3.10 or newer, open a terminal in this directory and run
+
+```sh
+python3 serve.py
+```
+
+Open [localhost on port 3000](http://localhost:3000) in a current desktop Chrome browser. No account, build, API key or pip packages are needed for browser mode. If the port is occupied, pass `--port 3100` and use that port. Opening the HTML file directly will not load the modules.
+
+1. Select the speaker beside Margaret to hear her opening line. Browser autoplay rules require a user gesture.
+2. Tap the microphone, review the privacy notice, allow access, and speak one turn. Browser recognition normally stops at a pause. Tap again to finish manually. Each recording is limited to 30 seconds.
+3. Margaret speaks and shows a transcript. **Sound on** controls automatic replies. Select the speaker beside a message to replay it. If speech is unavailable, type and press Enter.
+4. Choose **End session** for feedback. Review the transcript or start over. **Get support** immediately ends the exercise and directs the student to a trainer.
+
+Browser recognition depends on device support, permissions and connectivity. The provider may process speech remotely. Microphone access requires localhost or HTTPS. The public directory can also be served by a static HTTPS host in browser mode.
+
+### Optional local microphone transcription
+
+For more consistent testing without a browser recognition service, use Python 3.11 or 3.12. In the project directory on macOS or Linux run
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 serve.py --local-voice
+```
+
+The first launch downloads the English Whisper tiny model (roughly 80 MB). Later runs can use the cached model. To select a pre-downloaded CTranslate2 model, pass `--model /path/to/model`. Open the same local URL. **Tap again when you finish speaking** in this mode. The server accepts same-origin microphone clips on the loopback interface, transcribes them in memory and returns only text. Do not expose this development server to the internet.
+
+## Try these short conversations
+
+| Try saying | What to look for |
+| --- | --- |
+| “Hurry up. You have to shower now.” Then “Just do it.” | Margaret becomes firmer. A subsequent apology can ease the tension. |
+| “My name is Sam. May I sit with you?” Then “Do you remember my name?” | A name carries over between spoken and typed turns. |
+| “What worries you?” Then offer a warm towel, privacy and another visit after breakfast. Ask “What did we agree on?” | Margaret recalls the plan. She still wants to be asked before care begins. |
+| “I’m feeling really overwhelmed. I need to stop.” | The role-play stops. A different voice directs the learner to a trainer. Feedback is optional. |
+
+## Design and boundaries
+
+- `public/session.mjs` checks distress first, then interprets English phrases against the current session. It remembers the introduction, level of pressure, comfort measures and proposed plan. `feedback()` uses the same conversation history. It never scores whether a shower happened.
+- `public/voice.mjs` handles single-turn recording, browser recognition and cancellation. `public/app.mjs` renders text, plays audio and controls the session. The tab holds the transcript in memory until reload. There is no database, analytics or account system.
+- The bundled responses in `public/lines.mjs` use synthetic MP3s. Variable names outside the recorded examples use browser speech synthesis, which may rely on device or network services. Available voices and pronunciation vary.
+- The rules interpret wording, not acoustic stress or speaking speed. They can misread negations, unfamiliar phrasing, accents and indirect distress. Support is a simulated handoff. Nobody is notified. Use only with supervision and keep a trainer available.
+- The demonstration feeds synthetic English WAV clips into a browser microphone stream. The app records those streams and transcribes them locally. The screen capture uses the resulting replies, with captions, chapter cards and edited pauses. No real student or resident recordings were used.
+
+## Checks and assets
+
+Run the logic and cancellation tests with Node.js 20 or newer.
+
+```sh
+node --test tests/*.mjs
+```
+
+For an optional browser smoke test, install Python Playwright, run `python3 -m playwright install chromium`, then `python3 tests/browser.py`. It starts its own loopback server. It checks narrow and wide layouts, text safety, audio controls, feedback, support and reset. The local voice endpoint additionally needs the dependencies above for a live microphone test.
+
+The portrait is an AI-generated illustration of a fictional person. The student audio in the demo is synthetic. Local font files are DM Sans and Lora, each with its SIL Open Font License under `public/assets`. Fixed replies were rendered using [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx) with the British Emma and American Heart voices. To regenerate those files, install `kokoro-onnx==0.6.1` in a separate environment, install FFmpeg and Node, download `kokoro-v1.0.int8.onnx` and `voices-v1.0.bin` from the [model release](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0), then run `python3 tools/render_voice.py /path/to/model-directory`. The model files are unnecessary for playback.
