@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Morning shower · Care Conversations</title>
+  <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+  <script type="module" src="app.mjs"></script>
+</head>
+<body>
+<header><nav class="wrap" aria-label="Practice tools">
+  <div class="brand"><img src="mark.svg" alt="">Care Conversations</div>
+  <button id="guide"><i data-icon="book"></i>Practice guide</button>
+  <button id="help"><i data-icon="support"></i>Get support</button>
+</nav></header>
+<main class="wrap">
+  <div class="heading">
+    <div><div class="overline"><i data-icon="sun"></i>Personal care</div><h1>Morning shower</h1></div>
+    <div class="sessionTools"><span class="status"><b id="dot"></b><span id="state">In session</span></span>
+    <time id="timer">00:00</time>
+    <button class="outline" id="end"><i data-icon="end"></i>End session</button></div>
+  </div>
+  <div class="layout">
+    <aside>
+      <img class="portrait" src="assets/margaret.webp" alt="Illustration of Margaret in her favourite green armchair">
+      <div class="profile">
+        <div class="identity"><h2>Margaret</h2><span>82 years old</span></div>
+        <p>Margaret lives in residential care and has mild memory loss. This morning, she’s reluctant to have a shower.</p>
+        <div class="goal"><h3><i data-icon="target"></i>Your goal</h3>
+        <p>Find out what matters to Margaret and respect her choice, even if she says no.</p></div>
+      </div>
+    </aside>
+    <section class="room" aria-label="Practice conversation">
+      <div class="roomTop"><h3><i data-icon="chat"></i>Conversation</h3>
+        <button id="sound" aria-pressed="true" title="Toggle spoken replies"></button></div>
+      <div id="chat" role="log" aria-label="Transcript" tabindex="0"></div>
+      <div id="controls">
+        <div id="notice" role="status"></div>
+        <div class="talk"><span class="wave"></span>
+          <button id="mic" aria-label="Tap to speak"><i data-icon="mic"></i></button><span class="wave"></span></div>
+        <div id="prompt" aria-live="polite">Tap to speak</div>
+        <form id="composer"><input id="input" maxlength="450" placeholder="Or type your response…" aria-label="Your response" autocomplete="off"><button id="send" aria-label="Send response" disabled><i data-icon="send"></i></button></form>
+      </div>
+    </section>
+  </div>
+  <footer><i data-icon="shield"></i>Fictional scenario <span>·</span> Use invented details only <span>·</span> <button id="privacy">Voice privacy</button></footer>
+</main>
+<dialog id="info"><button class="close" aria-label="Close"><i data-icon="x"></i></button><h2 id="infoTitle"></h2><div id="copy"></div><button class="primary close">Got it</button></dialog>
+<dialog id="outcome" aria-labelledby="resultTitle"><div class="overline" id="resultLabel"></div><h2 id="resultTitle"></h2><p id="summary"></p><div id="feedback"></div>
+  <div class="actions"><button class="outline" id="review">Review transcript</button><button class="primary" id="again">Practise again</button></div>
+</dialog>
+</body></html>
