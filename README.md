@@ -4,7 +4,7 @@ A voice-based practice room for care students. Margaret is 82, has mild memory l
 
 This educational prototype uses fictional characters and synthetic voices. Use invented details only. It does not assess clinical competence.
 
-[Watch the three-minute demo](submission/demo.mp4) · [Read the one-page design note](submission/design-note.pdf)
+[Read the project brief and demo guide](submission/Care-Conversations-Project-Brief.pdf) · [Watch the three-minute demo](submission/demo.mp4) · [Read the one-page design note](submission/design-note.pdf)
 
 ![Practice screen showing Margaret and her opening refusal](submission/preview.png)
 
