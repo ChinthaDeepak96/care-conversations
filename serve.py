@@ -7,8 +7,11 @@ from io import BytesIO
 from pathlib import Path
 from threading import Lock
 
+import margaret
+
 ROOT = Path(__file__).resolve().parent / 'public'
 model = None
+ai_model = None
 busy = Lock()
 
 
@@ -24,11 +27,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == '/api/config':
-            return self.respond({'local': model is not None})
+            return self.respond({'local': model is not None, 'ai': bool(ai_model)})
         return super().do_GET()
 
     def do_POST(self):
-        if self.path != '/api/transcribe' or model is None:
+        chat = self.path == '/api/chat' and ai_model
+        if not chat and (self.path != '/api/transcribe' or model is None):
             return self.respond({}, 404)
         if self.headers.get('Origin') not in {f'http://{host}:{self.server.server_port}'
                                               for host in ('localhost', '127.0.0.1')}:
@@ -36,6 +40,18 @@ class Handler(SimpleHTTPRequestHandler):
         length = self.headers.get('Content-Length', '')
         if not length.isdecimal() or not 0 < int(length) <= 4_000_000:
             return self.respond({}, 413)
+        if chat:
+            if int(length) > 100_000:
+                return self.respond({}, 413)
+            try:
+                messages = margaret.conversation(json.loads(self.rfile.read(int(length))))
+            except ValueError:
+                return self.respond({}, 400)
+            try:
+                answer = margaret.reply(ai_model, messages)
+            except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+                return self.respond({}, 503)
+            return self.respond(answer)
         try:
             audio = BytesIO(self.rfile.read(int(length)))
             with busy:
@@ -53,7 +69,10 @@ if __name__ == '__main__':
     parser.add_argument('--local-voice', action='store_true')
     parser.add_argument('--model', default='small.en', help='Whisper model ID or local directory')
     parser.add_argument('--port', type=int, default=3000)
+    parser.add_argument('--ai', action='store_true', help='Generate replies with local Ollama')
     args = parser.parse_args()
+    if args.ai:
+        ai_model = 'llama3.2'
     if args.local_voice:
         from faster_whisper import WhisperModel
         model = WhisperModel(args.model, device='cpu', compute_type='int8', cpu_threads=2)

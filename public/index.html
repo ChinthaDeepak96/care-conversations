@@ -59,7 +59,7 @@
         </aside>
         <section class="room" aria-label="Practice conversation">
           <div class="roomTop">
-            <h3><i data-icon="chat"></i>Conversation</h3>
+            <h3><i data-icon="chat"></i><span id="conversationMode">Conversation</span></h3>
             <button
               id="sound"
               aria-pressed="true"
@@ -75,7 +75,10 @@
                 <i data-icon="mic"></i></button
               ><span class="wave"></span>
             </div>
-            <div id="prompt" aria-live="polite">Tap to speak</div>
+            <div class="voiceStatus">
+              <span id="prompt" aria-live="polite">Tap to speak</span>
+              <button id="pauseVoice" hidden>Pause mic</button>
+            </div>
             <form id="composer">
               <input
                 id="input"

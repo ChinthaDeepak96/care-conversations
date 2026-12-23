@@ -9,6 +9,27 @@ const chat = $('chat'),
   input = $('input'),
   outcome = $('outcome')
 const session = new Session()
+const historyText = [lines.opening]
+let ai = false, pending, handsFree = false, wakeTimer
+
+function pauseVoice() {
+  handsFree = false
+  clearTimeout(wakeTimer)
+  $('pauseVoice').hidden = true
+  if (!playing && mode === 'idle') $('prompt').textContent = 'Tap to speak'
+  listening?.cancel()
+}
+$('pauseVoice').onclick = () => {
+  pauseVoice()
+  notice('Microphone paused. Tap to resume.')
+}
+function wake() {
+  clearTimeout(wakeTimer)
+  if (!handsFree) return
+  wakeTimer = setTimeout(() => {
+    if (handsFree && !ended && !document.hidden && !playing && mode === 'idle') startVoice()
+  }, 400)
+}
 let local = false,
   enabled = true,
   playing,
@@ -35,6 +56,8 @@ const config = fetch('./api/config')
   .then((r) => (r.ok ? r.json() : {}))
   .then((c) => {
     local = c.local === true
+    ai = c.ai === true
+    if (ai) $('conversationMode').textContent = 'Local AI'
   })
   .catch(() => {})
 function begin() {
@@ -58,7 +81,11 @@ function silence() {
     playing = null
   }
   $('controls').classList.remove('playing')
-  if (mode === 'idle') $('prompt').textContent = 'Tap to speak'
+  if (mode === 'idle') $('prompt').textContent = handsFree ? 'Listening again shortly…' : 'Tap to speak'
+}
+function playbackDone() {
+  silence()
+  wake()
 }
 function play(line) {
   silence()
@@ -68,19 +95,25 @@ function play(line) {
   const fallback = () => {
     if (!window.speechSynthesis) {
       silence()
+      pauseVoice()
       notice('Audio unavailable. Read the transcript above.')
       return
     }
     const voice = new SpeechSynthesisUtterance(line.text)
     playing = voice
     voice.lang = 'en-GB'
+    const localVoice = window.speechSynthesis.getVoices().find(
+      (v) => v.localService && v.lang === 'en-GB' && /Serena|Kate|Stephanie|Fiona/i.test(v.name),
+    )
+    if (localVoice) voice.voice = localVoice
     voice.rate = 0.9
     voice.onend = () => {
-      if (playing === voice) silence()
+      if (playing === voice) playbackDone()
     }
     voice.onerror = () => {
       if (playing === voice) {
         silence()
+        pauseVoice()
         notice('Audio unavailable. Read the transcript above.')
       }
     }
@@ -89,7 +122,7 @@ function play(line) {
   if (!line.key) return fallback()
   const clip = new Audio('audio/' + line.key + '.mp3')
   playing = clip
-  clip.onended = silence
+  clip.onended = playbackDone
   clip.play().catch(() => {
     if (playing === clip) fallback()
   })
@@ -102,7 +135,7 @@ function toggle() {
 toggle()
 $('sound').onclick = () => {
   enabled = !enabled
-  silence()
+  playbackDone()
   toggle()
 }
 function append(line, mine = false) {
@@ -129,22 +162,61 @@ function append(line, mine = false) {
   chat.scrollTop = chat.scrollHeight
 }
 append({ key: 'opening', text: lines.opening })
-function send(value) {
-  if (ended || !value.trim()) return
+async function send(value) {
+  const text = value.trim()
+  if (ended || mode !== 'idle' || !text) return
   begin()
   silence()
   notice('')
-  const reply = session.respond(value.trim())
+  // Support takes priority. The local rules also supply feedback and offline replies.
+  let reply = session.respond(text)
   if (reply.support) return finish(reply.key)
-  append({ text: value.trim() }, true)
+  append({ text }, true)
+  setMode('thinking')
+  await config
+  if (ended) return
+  let closing = reply.key === 'goodbye'
+  if (ai) {
+    historyText.push(text)
+    if (historyText.length > 42) historyText.splice(3, 2)
+    pending = new AbortController()
+    const timeout = setTimeout(() => pending.abort(), 40000)
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(historyText),
+        signal: pending.signal,
+      })
+      if (!response.ok) throw Error()
+      const answer = await response.json()
+      if (!answer.text?.trim()) throw Error()
+      reply = { text: answer.text }
+      closing = answer.closing === true
+    } catch {
+      if (!ended) notice('Local AI unavailable. Using a scripted reply.')
+    } finally {
+      clearTimeout(timeout)
+      pending = null
+    }
+    if (ended) return
+    historyText.push(reply.text)
+  }
+  setMode('idle')
   append(reply)
+  if (closing && handsFree) {
+    pauseVoice()
+    notice('Conversation finished. Tap to continue or choose End session for feedback.')
+  }
   if (enabled) play(reply)
+  else playbackDone()
 }
 input.oninput = () => {
   $('send').disabled = !input.value.trim()
 }
 $('composer').onsubmit = (e) => {
   e.preventDefault()
+  pauseVoice()
   const value = input.value
   input.value = ''
   input.oninput()
@@ -157,20 +229,29 @@ function setMode(next) {
     starting: 'Opening microphone…',
     listening: 'Listening… Pause to send',
     processing: 'Transcribing…',
+    thinking: 'Margaret is thinking…',
   }[mode]
   $('prompt').textContent = prompt
   mic.setAttribute('aria-label', prompt)
   mic.innerHTML = icon(mode === 'listening' ? 'end' : 'mic')
-  mic.disabled = mode === 'starting' || mode === 'processing'
+  mic.disabled = mode !== 'idle' && mode !== 'listening'
   $('controls').classList.toggle('active', mode === 'listening')
   input.disabled = mode !== 'idle'
   $('send').disabled = mode !== 'idle' || !input.value.trim()
 }
 function startVoice() {
+  if (ended || document.hidden || mode !== 'idle') return
+  clearTimeout(wakeTimer)
+  handsFree = true
+  $('pauseVoice').hidden = false
   begin()
   silence()
   notice('')
-  listening = capture(local, setMode, send, notice, (text) => {
+  listening = capture(local, setMode, send, (message) => {
+    pauseVoice()
+    notice(message)
+  }, (text) => {
+    pauseVoice()
     input.value = [input.value, text].filter(Boolean).join(' ')
     input.oninput()
     notice('Listening ended early. Check the text below before sending.')
@@ -186,8 +267,10 @@ mic.onclick = async () => {
 function finish(key) {
   if (ended) return outcome.showModal()
   ended = true
+  pending?.abort()
+  setMode('idle')
   clearInterval(interval)
-  listening?.cancel()
+  pauseVoice()
   silence()
   $('state').textContent = key ? 'Stopped' : 'Complete'
   $('dot').style.background = '#b55f3e'
@@ -227,16 +310,17 @@ $('review').onclick = () => {
 outcome.onclose = silence
 function privacyText() {
   return (
+    (ai ? '<p>Recent messages go to Ollama on this computer. AI replies may be inaccurate. Reload to clear the conversation.</p>' : '') +
     '<p>Use fictional details only. ' +
     (local
       ? 'Audio goes to the local server for transcription in memory.'
       : 'Your browser may send your speech to its recognition provider. You can type instead.') +
-    '</p><p>Pause for 2.5 seconds to send, or tap again to send sooner. Each turn lasts up to 30 seconds. Your transcript stays in this tab and clears on reload. Device speech services may process replies that include a name.</p>'
+    '</p><p>The mic automatically reopens after each reply until goodbye, inactivity, or Pause mic. Pause for 2.5 seconds to send, or tap again to send sooner. Each turn lasts up to 30 seconds. Your transcript stays in this tab and clears on reload. Device speech services may process spoken replies.</p>'
   )
 }
 function info(title, html, record = false) {
   silence()
-  listening?.cancel()
+  pauseVoice()
   $('infoTitle').textContent = title
   $('copy').innerHTML = html
   const ok = $('info').querySelector('.primary')
@@ -258,9 +342,13 @@ $('privacy').onclick = async () => {
 $('guide').onclick = () =>
   info(
     'Practice guide',
-    '<h3>Start with Margaret</h3><p>Play her opening line using the speaker icon. Introduce yourself with a fictional name. Ask what worries her and listen before offering options.</p><h3>Speak or type</h3><p>Tap the microphone, allow access and speak. Short pauses are fine. Pause for 2.5 seconds to send automatically, or tap again to finish sooner. Each turn lasts up to 30 seconds. Margaret replies aloud when sound is on. Use the text box if words are missed.</p><h3>Respect her decision</h3><p>A shower is optional. End the session for feedback on your wording. If the exercise feels distressing, select Get support to stop and speak to your trainer.</p>',
+    '<h3>Start with Margaret</h3><p>Play her opening line using the speaker icon. Introduce yourself with a fictional name. Ask what worries her and listen before offering options.</p><h3>Speak or type</h3><p>Tap the microphone, allow access and speak. After each reply the mic listens again. Choose Pause mic to stop. Short pauses are fine. Pause for 2.5 seconds to send automatically, or tap again to finish sooner. Each turn lasts up to 30 seconds. Margaret replies aloud when sound is on. Use the text box if words are missed.</p><h3>Respect her decision</h3><p>A shower is optional. End the session for feedback on your wording. If the exercise feels distressing, select Get support to stop and speak to your trainer.</p>',
   )
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseVoice()
+})
 window.addEventListener('pagehide', () => {
-  listening?.cancel()
+  pending?.abort()
+  pauseVoice()
   silence()
 })

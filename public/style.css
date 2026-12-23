@@ -390,7 +390,7 @@ h3 {
   width: 34px;
   height: 34px;
 }
-#prompt {
+.voiceStatus {
   margin: 17px 0 19px;
   font-size: 15px;
   font-weight: 650;
@@ -546,7 +546,7 @@ dialog h3 {
     width: 64px;
     height: 64px;
   }
-  #prompt {
+  .voiceStatus {
     margin: 13px 0;
   }
   footer {
@@ -698,7 +698,7 @@ dialog h3 {
     width: 26px;
     height: 26px;
   }
-  #prompt {
+  .voiceStatus {
     margin: 12px 0;
     font-size: 14px;
   }
@@ -796,4 +796,11 @@ dialog h3 {
     animation: none !important;
     transition: none !important;
   }
+}
+
+#pauseVoice {
+  margin-left: 8px;
+  text-decoration: underline;
+  color: var(--green);
+  font: inherit;
 }

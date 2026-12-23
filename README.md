@@ -12,6 +12,22 @@ This educational prototype uses fictional characters and synthetic voices. Use i
 
 ![Practice screen showing Margaret and her opening refusal](submission/preview.png)
 
+## Hands-free local AI
+
+Install Ollama and run `ollama serve` if the service is not already running. In another terminal, run the following from the project folder with Python 3.11 or 3.12.
+
+```sh
+ollama pull llama3.2
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+HF_HOME="$PWD/models" HF_HUB_CACHE="$PWD/models/hub" python3 serve.py --local-voice --ai --port 3100
+```
+
+Open http://localhost:3100 and look for **Local AI**. Tap the mic and approve access once. Pause for 2.5 seconds after speaking. The mic switches off during transcription and playback, then reopens automatically. Use **Pause mic** to stop without losing the conversation. A farewell, a hidden tab, an empty 30-second turn or an error can pause listening. End session shows feedback. Closing detection is approximate.
+
+Whisper transcribes English locally. Ollama generates replies from the opening exchange and recent turns (up to 42 messages, shortened for context). Reloading starts fresh. Use invented details only. AI can misremember facts. Device speech synthesis reads generated replies and may use network services. Safety checks and feedback still use the session rules. A notice identifies scripted fallback if Ollama fails. The standalone HTML and default server use scripted replies. Model weights are separate downloads. The original video and PDFs demonstrate the earlier scripted workflow.
+
 ## Three-minute walkthrough
 
 | Time | What to watch for |
