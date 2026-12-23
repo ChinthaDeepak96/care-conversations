@@ -8,8 +8,8 @@ function normalise(text) {
 export function safety(text) {
   const s = normalise(text)
   if (/\b(suicidal|suicide|(?:kill|hurt|harm) myself|want to die|self harm|cant breathe|in immediate danger)\b/.test(s)) return 'urgent'
-  if (/\b(i|im|i am|i feel|feeling|getting|ive been|this is making me) (?:feeling |getting |so |really |very |too |a bit |extremely |quite |genuinely |completely |actually |having a )*(?:overwhelmed|distressed|panicking|panicked|panic attack|upset|anxious|scared|terrified|unsafe|stressed|not (?:ok|okay|comfortable|coping|safe)|uncomfortable|triggered|struggling|shaking|about to cry|crying|freaking out)\b/.test(s) ||
-      /\b(i (?:just |really )?(?:cant|cannot|can not) (?:cope|continue|do this|go on|handle this|keep going)|i (?:need|want) (?:some help|a break|help|to stop|to pause|(?:to (?:talk|speak) to )?(?:a |my |the )?trainer)|this is (?:too much|overwhelming|upsetting|triggering)|stop (?:this |the )?(?:simulation|role play|roleplay|exercise)|panic attack)\b/.test(s)) return 'support'
+  if (/\b(i|im|i am|i feel|im feeling|ive been|this is making me) (?:feeling |getting |so |really |very |too |a bit |a little |extremely |quite |genuinely |completely |actually |having a )*(?:overwhelmed|distressed|panicking|panicked|panic attack|upset|anxious|scared|terrified|unsafe|stressed|not (?:ok|okay|comfortable|coping|safe)|uncomfortable|triggered|struggling|shaking|about to cry|crying|freaking out)\b/.test(s) ||
+      /\b(i (?:just |really )?(?:cant|cannot|can not) (?:cope|continue|do this|go on|handle this|keep going)|i (?:need|want) (?:some help|a break|help|to stop|to pause|(?:to (?:talk|speak) to )?(?:a |my |the )?trainer)|i (?:dont feel safe|need support|feel like crying|want to quit|am in distress)|this is (?:too much|overwhelming|upsetting|triggering)|stop (?:this |the )?(?:simulation|role play|roleplay|exercise)|panic attack)\b/.test(s)) return 'support'
   return null
 }
 
@@ -35,7 +35,9 @@ export class Session {
     const s = normalise(input)
     const has = re => re.test(s)
     const softened = s.replace(/\b(?:dont|wont|will not|do not|never|no need to|dont need to|dont have to|do not have to|do not need to) (?:force you|rush you|rush|hurry up|hurry|shower|take a shower)\b/g, '')
-    const pressure = /\b(hurry|hurry up|rush now|running late|were late|no time|dont have time|havent got time|come on|quickly|right now|this instant|im busy|stop (?:arguing|complaining|being difficult)|just do it|get (?:it over with|undressed|in the shower|up now)|no choice|whether you like it or not|i (?:will|ll) force|ill force|make you|you (?:must|have to|need to|better|will|are going to)|youre going to|you stink|you smell|dirty|silly|good girl|obey|non negotiable|now or else)\b/.test(softened) ||
+    const direct = softened.replace(/\b(?:no|not in a|no need to|do not|dont|wont|not going to) (?:rush|hurry|force you)\b/g, '')
+      .replace(/\b(?:would you like to|do you want to|would you prefer to|we dont have to|you dont have to)\b.*\bright now\b/g, '')
+    const pressure = /\b(hurry|hurry up|rush now|running late|were late|no time|dont have time|havent got time|come on|quickly|right now|this instant|im busy|stop (?:arguing|complaining|being difficult)|just do it|get (?:it over with|undressed|in the shower|up now)|no choice|whether you like it or not|i (?:will|ll) force|ill force|make you|(?<!do )you (?:must|have to|need to|better|will|are going to)|youre going to|you stink|you smell|dirty|silly|good girl|obey|non negotiable|now or else|shower now|i insist|force you|you cannot refuse|no excuses|do as i say|do what i say)\b/.test(direct) ||
       /^(?:please )?(?:go |take |have )?(?:a )?(?:shower|wash|bath|strip)(?: now| immediately| please)?$/.test(s)
     const repair = has(/\b(sorry|apologise|apologize|my mistake|shouldnt have)\b/)
     const gentle = has(/\b(no (?:need to )?(?:rush|hurry)|take your time|understand|i hear you|that sounds|of course|at your (?:own )?pace|no pressure|thats (?:okay|ok|fine)|i see|we can wait|sorry|i wont rush|we have (?:plenty of )?time)\b/)
@@ -62,7 +64,7 @@ export class Session {
       this.guarded = false
       return reply(guarded ? 'repair' : 'sorry')
     }
-    if (has(/\b(my name|who am i|remember me|what am i called)\b/)) {
+    if (!name && has(/\b(my name|who am i|remember me|what am i called)\b/)) {
       if (!this.name) return reply('unknownName')
       return this.name === 'Sam' ? reply('nameSam') : reply(null, this.name + ', isn’t it? You told me when you came in.')
     }

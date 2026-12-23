@@ -134,7 +134,7 @@ function finish(key){
   $('resultLabel').textContent=key?'Student support':'Session complete'
   $('resultTitle').textContent=key?'Let’s pause here':'Your feedback'
   $('summary').textContent=key?lines[key]+' This app does not notify anyone.':
-    session.turns.length?'Margaret’s decision is hers. Here’s how you supported her.':'No responses yet. Try these prompts in your next session.'
+    session.turns.length?'Margaret’s decision is hers. Here’s what to practise.':'No responses yet. Try these prompts in your next session.'
   for (const [title,message] of session.feedback()){
     const h=document.createElement('h3'), p=document.createElement('p')
     h.textContent=title
