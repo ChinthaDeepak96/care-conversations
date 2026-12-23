@@ -8,6 +8,10 @@ This educational prototype uses fictional characters and synthetic voices. Use i
 
 ![Practice screen showing Margaret and her opening refusal](submission/preview.png)
 
+## Quick review
+
+Download [the standalone HTML file](submission/Care-Conversations.html) and open it in a browser. It contains the interface, fonts, artwork and recorded replies. Try typing and replaying messages. Some browsers restrict microphone access from downloaded files. Use the localhost setup below for the voice demo.
+
 ## Run on a laptop
 
 With Python 3.10 or newer, open a terminal in this directory and run
@@ -56,6 +60,8 @@ The first launch downloads the English Whisper tiny model (roughly 80 MB). Later
 - The demonstration feeds synthetic English WAV clips into a browser microphone stream. The app records those streams and transcribes them locally. The screen capture uses the resulting replies, with captions, chapter cards and edited pauses. No real student or resident recordings were used.
 
 ## Checks and assets
+
+Run `python3 tools/standalone.py submission/Care-Conversations.html` after changing client assets to refresh the single-file version. The server uses the source files in `public/` directly.
 
 Run the logic and cancellation tests with Node.js 20 or newer.
 
