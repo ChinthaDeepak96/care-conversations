@@ -83,11 +83,34 @@ def ensure_llama():
         raise RuntimeError('Model download interrupted. Reopen to resume.')
 
 
+def prepare_whisper():
+    from faster_whisper.utils import download_model
+    from huggingface_hub import constants
+
+    try:
+        cached = Path(download_model('small.en', local_files_only=True))
+        if all((cached / name).is_file() for name in
+               ('model.bin', 'config.json', 'tokenizer.json', 'vocabulary.txt')):
+            return str(cached)
+    except OSError:
+        pass
+    for attempt in range(3):
+        try:
+            print(f'Downloading Whisper small.en (attempt {attempt + 1}/3)')
+            return download_model('small.en')
+        except Exception as error:
+            if attempt == 2:
+                raise RuntimeError('Whisper download failed. Reopen to retry.') from None
+            print(f'Download interrupted ({type(error).__name__}). Retrying…')
+            constants.HF_HUB_DISABLE_XET = not constants.HF_HUB_DISABLE_XET
+            time.sleep(5 * (attempt + 1))
+
+
 def main():
     os.chdir(ROOT)
     CACHE.mkdir(exist_ok=True)
     os.environ.update(HF_HOME=str(CACHE), HF_HUB_CACHE=str(CACHE / 'hub'),
-                      HF_HUB_DISABLE_XET='1', HF_HUB_DOWNLOAD_TIMEOUT='300')
+                      HF_HUB_DOWNLOAD_TIMEOUT='300')
     child = None
     try:
         if models() is None:
@@ -104,7 +127,7 @@ def main():
                 raise RuntimeError('Ollama startup timed out.')
         ensure_llama()
         print('Preparing Emma and Whisper. Your browser will open automatically.')
-        sys.argv = ['serve.py', '--ai', '--local-voice', '--port', '0', '--open']
+        sys.argv = ['serve.py', '--ai', '--local-voice', '--model', prepare_whisper(), '--port', '0', '--open']
         runpy.run_path(str(ROOT / 'serve.py'), run_name='__main__')
     finally:
         if child and child.poll() is None:
