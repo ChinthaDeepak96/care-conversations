@@ -1,0 +1,25 @@
+name: Windows HR ZIP
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows.yml'
+      - 'tests/windows_launch.py'
+      - 'Start Windows.cmd'
+      - 'launcher/x86_64-pc-windows-msvc.txt'
+      - '*.py'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package the tracked project
+        run: git archive --format=zip --prefix=Care-Conversations/ -o Care-Conversations-HR.zip HEAD
+      - name: Extract and launch Windows package, verify voice and AI
+        run: python -u tests/windows_launch.py
